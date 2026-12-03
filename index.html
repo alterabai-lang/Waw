@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laporan Kasir Harian</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#68707a;--bd:#dde1e6;--pri:#0f766e;--ok:#15803d;--bad:#b91c1c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1e2327;--tx:#eef1f4;--mut:#9aa3ad;--bd:#343b42;--pri:#2dd4bf;--ok:#4ade80;--bad:#f87171;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+input{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px}
+.row{display:grid;grid-template-columns:78px 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.row b{font-size:15px}.row .sub{text-align:right}
+.ex{display:grid;grid-template-columns:1fr 120px 34px;gap:8px;margin-bottom:8px}
+.ex button{padding:0;font-size:18px;background:transparent;color:var(--bad);border:1px solid var(--bd)}
+button{border:0;border-radius:10px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;background:var(--pri);color:#fff}
+.sec{background:transparent;color:var(--pri);border:1px solid var(--pri);width:100%}
+.big{font-size:22px;font-weight:700}
+.status{padding:12px;border-radius:10px;font-weight:700;text-align:center;margin-top:10px}
+.ok{background:rgba(21,128,61,.15);color:var(--ok)}.bad{background:rgba(185,28,28,.15);color:var(--bad)}
+pre{white-space:pre-wrap;word-break:break-word;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:12px;margin:0 0 10px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wa{background:#25a244}
+small{color:var(--mut)}
+#gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:50;padding:16px}
+.gbox{width:100%;max-width:340px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;display:grid;gap:10px}
+.gbox h1{margin:0}#ge{color:var(--bad);font-size:14px}
+body.lock main{display:none}body:not(.lock) #gate{display:none}
+</style>
+</head>
+<body class="lock">
+<div id="gate"><div class="gbox"><h1>🔒 Masuk</h1>
+<input id="gu" placeholder="Username" autocapitalize="none" autocomplete="username">
+<input id="gp" type="password" placeholder="Password" autocomplete="current-password">
+<button id="gb">Masuk</button><div id="ge"></div></div></div>
+<main>
+<h1>🧾 Laporan Kasir Harian</h1>
+
+<div class="card"><label>Tanggal</label><input type="date" id="tgl"></div>
+
+<div class="card">
+<h2>Hitung uang (isi jumlah lembar)</h2>
+<div id="pecahan"></div>
+<div style="display:flex;justify-content:space-between;margin-top:6px"><span>Total uang kasir</span><span class="big" id="total">0</span></div>
+</div>
+
+<div class="card">
+<h2>Pengeluaran hari ini</h2>
+<div id="exlist"></div>
+<button class="sec" id="addEx">+ Tambah pengeluaran</button>
+</div>
+
+<div class="card">
+<h2>Modal &amp; mesin POS</h2>
+<label>Kasir kemarin (modal)</label>
+<input id="kemarin" inputmode="numeric" placeholder="0">
+<label style="margin-top:10px">Penjualan tunai di mesin POS</label>
+<input id="pos" inputmode="numeric" placeholder="0">
+<small>Isi untuk cek balance atau tidak.</small>
+</div>
+
+<div class="card">
+<h2>Hasil</h2>
+<div style="display:flex;justify-content:space-between"><span>Pendapatan tunai</span><span class="big" id="hasil">0</span></div>
+<div id="status"></div>
+</div>
+
+<div class="card">
+<h2>Laporan untuk WhatsApp</h2>
+<pre id="laporan"></pre>
+<div class="btns">
+<button id="salin">📋 Salin</button>
+<button id="wa" class="wa">💬 WhatsApp</button>
+</div>
+<button class="sec" id="simpan" style="margin-top:8px">💾 Simpan total hari ini jadi "kasir kemarin" besok</button>
+<div id="msg" style="margin-top:8px;font-size:14px;color:var(--mut)"></div>
+</div>
+<button class="sec" id="keluar" style="margin-bottom:12px">🚪 Keluar</button>
+</main>
+
+<script>
+var PEC=[100000,50000,20000,10000,5000,2000,1000];
+var $=function(i){return document.getElementById(i)};
+function num(v){return parseInt(String(v||"").replace(/\D/g,""),10)||0}
+function rp(n){return n.toLocaleString("id-ID")}
+
+// tanggal hari ini
+var d=new Date();
+$("tgl").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+
+// baris pecahan
+PEC.forEach(function(p,i){
+  var r=document.createElement("div");r.className="row";
+  r.innerHTML='<b>'+rp(p)+'</b><input inputmode="numeric" placeholder="Lembar" id="p'+i+'"><input inputmode="numeric" placeholder="Nominal" class="sub" id="s'+i+'">';
+  $("pecahan").appendChild(r);
+});
+
+// pengeluaran
+function addEx(){
+  var r=document.createElement("div");r.className="ex";
+  r.innerHTML='<input placeholder="Nama (cth: Lalamove)" class="en"><input inputmode="numeric" placeholder="Nominal" class="ev"><button title="Hapus">✕</button>';
+  r.querySelector("button").onclick=function(){r.remove();hitung()};
+  $("exlist").appendChild(r);
+}
+$("addEx").onclick=addEx;addEx();
+
+// ingat modal
+try{var k=localStorage.getItem("kasirKemarin");if(k)$("kemarin").value=rp(num(k))}catch(e){}
+
+var teks="";
+function hitung(){
+  var total=0;
+  PEC.forEach(function(p,i){var n=num($("p"+i).value),s=p*n;total+=s;if(document.activeElement!==$("s"+i))$("s"+i).value=n?rp(s):""});
+  $("total").textContent=rp(total);
+  var ex=[],tex=0;
+  document.querySelectorAll(".ex").forEach(function(r){
+    var n=r.querySelector(".en").value.trim(),v=num(r.querySelector(".ev").value);
+    if(n||v){ex.push([n||"Pengeluaran",v]);tex+=v}
+  });
+  var kem=num($("kemarin").value),pos=num($("pos").value);
+  var hasil=total+tex-kem;
+  $("hasil").textContent=rp(hasil);
+  var st="";
+  if($("pos").value.trim()!==""){
+    var sel=hasil-pos;
+    st=sel===0?'<div class="status ok">✅ BALANCE</div>':'<div class="status bad">❌ TIDAK BALANCE — selisih '+(sel>0?"+":"-")+rp(Math.abs(sel))+(sel>0?" (uang lebih)":" (uang kurang)")+'</div>';
+  }
+  $("status").innerHTML=st;
+
+  var tg=new Date($("tgl").value+"T00:00:00");
+  var tgs=isNaN(tg)?"":tg.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+  var t="laporan kasir "+tgs+"\n\n";
+  PEC.forEach(function(p){var i=PEC.indexOf(p);t+=rp(p)+" : "+($("s"+i).value||"0")+"\n"});
+  t+="\n*total uang kasir hari ini\n= "+rp(total)+"*\n\nPENGELUARAN HARI INI :\n";
+  if(ex.length)ex.forEach(function(e){t+="   "+e[0].toUpperCase()+" ("+rp(e[1])+")\n"});else t+="   - tidak ada\n";
+  t+="\nKasir kemarin : "+rp(kem)+"\n\nKasir + pengeluaran - modal :\n"+rp(total)+" + "+rp(tex)+" - "+rp(kem)+" = "+rp(hasil)+"\n\n*PENDAPATAN TUNAI HARI INI*: "+rp(hasil)+(st?(hasil===pos?" ✅":" ❌"):"")+"\n";
+  if(st){t+="\n(Pendapatan tunai berdasarkan mesin POS di kasir: "+rp(pos)+")\n";
+    t+=hasil===pos?"*BALANCE* ✅":"*TIDAK BALANCE* ❌ selisih "+rp(Math.abs(hasil-pos));}
+  teks=t.trim();
+  $("laporan").textContent=teks;
+}
+document.addEventListener("input",function(e){
+  var m=/^s(\d)$/.exec(e.target.id);
+  if(m){var i=+m[1],n=num(e.target.value);
+    $("p"+i).value=n?Math.floor(n/PEC[i]):"";
+    pesan(n%PEC[i]?"⚠️ "+rp(n)+" tidak pas untuk pecahan "+rp(PEC[i])+", dibulatkan ke "+Math.floor(n/PEC[i])+" lembar":"");}
+});
+document.addEventListener("input",hitung);
+document.addEventListener("focusout",hitung);
+hitung();
+
+function pesan(m){$("msg").textContent=m}
+$("salin").onclick=function(){
+  function fb(){var a=document.createElement("textarea");a.value=teks;document.body.appendChild(a);a.select();try{document.execCommand("copy");pesan("Laporan disalin ✅")}catch(e){pesan("Gagal menyalin, tekan lama teks laporan lalu salin")}a.remove()}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(teks).then(function(){pesan("Laporan disalin ✅")},fb)}else fb();
+};
+$("wa").onclick=function(){
+  window.open("https://wa.me/?text="+encodeURIComponent(teks),"_blank");
+};
+$("simpan").onclick=function(){
+  var total=0;PEC.forEach(function(p,i){total+=p*num($("p"+i).value)});
+  try{localStorage.setItem("kasirKemarin",String(total));pesan("Tersimpan: besok kolom 'kasir kemarin' terisi "+rp(total)+" otomatis ✅")}catch(e){pesan("Tidak bisa menyimpan di perangkat ini")}
+};
+
+// ===== Gerbang akses =====
+var AKSES=null;
+function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return x.toString(16).padStart(2,"0")}).join("")}
+async function turunan(u,p,a){var enc=new TextEncoder();var k=await crypto.subtle.importKey("raw",enc.encode(u.trim().toLowerCase()+":"+p),"PBKDF2",false,["deriveBits"]);return hex(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode(a.salt),iterations:a.iter},k,256))}
+function sesi(){try{return localStorage.getItem("sesi")}catch(e){return null}}
+async function cekAkses(){
+  var s=sesi();
+  try{
+    var r=await fetch("akses.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;
+    AKSES=await r.json();
+    if(s&&s===AKSES.hash){document.body.classList.remove("lock")}
+    else{try{localStorage.removeItem("sesi")}catch(e){}document.body.classList.add("lock")}
+  }catch(e){
+    if(s)document.body.classList.remove("lock");
+    else $("ge").textContent="Butuh internet untuk masuk pertama kali.";
+  }
+}
+$("gb").onclick=async function(){
+  $("ge").textContent="";
+  if(!AKSES)await cekAkses();
+  if(!AKSES)return;
+  var h=await turunan($("gu").value,$("gp").value,AKSES);
+  if(h===AKSES.hash){try{localStorage.setItem("sesi",h)}catch(e){}$("gp").value="";document.body.classList.remove("lock")}
+  else $("ge").textContent="Username atau password salah";
+};
+$("keluar").onclick=function(){try{localStorage.removeItem("sesi")}catch(e){}document.body.classList.add("lock")};
+document.addEventListener("visibilitychange",function(){if(!document.hidden)cekAkses()});
+cekAkses();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>

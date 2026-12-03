@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin - Buat akses.json</title>
+<style>body{font-family:system-ui,sans-serif;max-width:460px;margin:24px auto;padding:0 16px}input,textarea,button{width:100%;padding:10px;margin:6px 0;font-size:16px;box-sizing:border-box}textarea{height:120px;font-family:monospace}</style></head><body>
+<h2>Buat / ganti akses</h2>
+<p>Isi username &amp; password baru, tekan Buat, lalu salin hasilnya ke file <b>akses.json</b> di GitHub.</p>
+<input id="u" placeholder="Username baru"><input id="p" placeholder="Password baru (min. 10 karakter)"><button id="b">Buat</button>
+<textarea id="o" readonly></textarea><button id="c">Salin</button>
+<script>
+function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return x.toString(16).padStart(2,"0")}).join("")}
+document.getElementById("b").onclick=async function(){
+ var u=document.getElementById("u").value,p=document.getElementById("p").value;
+ if(!u||p.length<10){alert("Username wajib diisi dan password minimal 10 karakter");return}
+ var salt=hex(crypto.getRandomValues(new Uint8Array(16))),it=200000,enc=new TextEncoder();
+ var k=await crypto.subtle.importKey("raw",enc.encode(u.trim().toLowerCase()+":"+p),"PBKDF2",false,["deriveBits"]);
+ var h=hex(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode(salt),iterations:it},k,256));
+ document.getElementById("o").value=JSON.stringify({salt:salt,iter:it,hash:h});
+};
+document.getElementById("c").onclick=function(){var o=document.getElementById("o");o.select();document.execCommand("copy")};
+</script></body></html>
